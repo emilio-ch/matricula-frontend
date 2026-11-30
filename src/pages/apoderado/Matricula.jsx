@@ -209,11 +209,48 @@ function PasoSeccion({ estudiante, alReservar, alVolver }) {
   const [reservando, setReservando] = useState(false)
   const [errorReserva, setErrorReserva] = useState(null)
 
-  const cargar = useCallback(() => {
-    setEstado({ cargando: true })
-    seccionesApi.listar({ estudianteId: estudiante.id }).then((lista) => setEstado({ lista })).catch((error) => setEstado({ error }))
+  const [perdida, setPerdida] = useState(null)
+  const enCurso = useRef(false)
+
+  // silencioso = refresco automático en segundo plano: no muestra "Cargando" ni borra la lista si falla.
+  const cargar = useCallback((silencioso = false) => {
+    if (enCurso.current) return
+    enCurso.current = true
+    if (!silencioso) setEstado({ cargando: true })
+    seccionesApi.listar({ estudianteId: estudiante.id })
+      .then((lista) => {
+        setEstado({ lista })
+        // Si la sección elegida se quedó sin vacantes, se deselecciona y se avisa.
+        setElegida((actual) => {
+          if (!actual) return actual
+          const nueva = lista.find((s) => s.id === actual.id)
+          if (!nueva || !nueva.disponible || nueva.vacantes <= 0) {
+            setPerdida(actual.nombre)
+            return null
+          }
+          return nueva
+        })
+      })
+      .catch((error) => { if (!silencioso) setEstado({ error }) })
+      .finally(() => { enCurso.current = false })
   }, [estudiante.id])
   useEffect(() => { cargar() }, [cargar])
+
+  // Actualización automática de vacantes: cada 15 s mientras la pestaña está visible
+  // y al volver a ella. Se pausa mientras se confirma o se procesa la reserva.
+  const pausado = confirmar || reservando
+  useEffect(() => {
+    if (pausado) return undefined
+    const refrescar = () => { if (document.visibilityState === 'visible') cargar(true) }
+    const t = setInterval(refrescar, 15_000)
+    document.addEventListener('visibilitychange', refrescar)
+    window.addEventListener('focus', refrescar)
+    return () => {
+      clearInterval(t)
+      document.removeEventListener('visibilitychange', refrescar)
+      window.removeEventListener('focus', refrescar)
+    }
+  }, [cargar, pausado])
 
   async function reservar() {
     setReservando(true)
@@ -224,7 +261,7 @@ function PasoSeccion({ estudiante, alReservar, alVolver }) {
       alReservar(m)
     } catch (e) {
       setErrorReserva(e)
-      if (['AFORO_AGOTADO', 'SECCION_CERRADA'].includes(e.codigo)) cargar()
+      if (['AFORO_AGOTADO', 'SECCION_CERRADA'].includes(e.codigo)) cargar(true)
     } finally {
       setReservando(false)
     }
@@ -236,12 +273,20 @@ function PasoSeccion({ estudiante, alReservar, alVolver }) {
     <div>
       <h2 className="font-display text-3xl">Elige la sección</h2>
       <p className="mt-2 text-tenue">
-        Secciones de {estudiante.gradoDestino?.nombre || 'su grado'} con vacantes en este momento. Las vacantes cambian a medida que otras familias reservan.
+        Secciones de {estudiante.gradoDestino?.nombre || 'su grado'} con vacantes en este momento. Las vacantes se actualizan solas a medida que otras familias reservan.
       </p>
+
+      {perdida && (
+        <div className="mt-4">
+          <Aviso tipo="alerta" titulo={`La sección ${perdida} se quedó sin vacantes`}>
+            Otra familia ocupó la última vacante. Elige otra sección de la lista.
+          </Aviso>
+        </div>
+      )}
 
       <div className="mt-6">
         {estado.cargando && <Cargando texto="Buscando secciones disponibles…" />}
-        <ErrorApi error={estado.error} accion={<Boton tam="sm" variante="secundario" icono={RefreshCw} onClick={cargar}>Intentar de nuevo</Boton>} />
+        <ErrorApi error={estado.error} accion={<Boton tam="sm" variante="secundario" icono={RefreshCw} onClick={() => cargar()}>Intentar de nuevo</Boton>} />
         {estado.lista?.length === 0 && (
           <Vacio icono={Building2} titulo="No hay secciones abiertas para este grado">
             Vuelve a revisar más tarde o comunícate con Secretaría.
@@ -259,7 +304,7 @@ function PasoSeccion({ estudiante, alReservar, alVolver }) {
                     className={cx('relative block rounded-xl border-2 p-5 transition-colors',
                       sinCupo ? 'cursor-not-allowed border-linea bg-fondo opacity-70'
                         : activa ? 'cursor-pointer border-bosque-700 bg-bosque-50' : 'cursor-pointer border-linea bg-white hover:border-bosque-200')}>
-                    <input type="radio" name="seccion" className="sr-only" disabled={sinCupo} checked={activa} onChange={() => setElegida(s)} />
+                    <input type="radio" name="seccion" className="sr-only" disabled={sinCupo} checked={activa} onChange={() => { setElegida(s); setPerdida(null) }} />
                     <div className="flex items-start justify-between gap-3">
                       <div>
                         <p className="font-display text-[1.7rem] leading-none">Sección {s.nombre}</p>
@@ -292,7 +337,6 @@ function PasoSeccion({ estudiante, alReservar, alVolver }) {
       <div className="mt-6 flex flex-wrap gap-3">
         <Boton onClick={() => { setErrorReserva(null); setConfirmar(true) }} disabled={!elegida}>Reservar esta sección</Boton>
         <Boton variante="fantasma" icono={ArrowLeft} onClick={alVolver}>Atrás</Boton>
-        {estado.lista && <Boton variante="fantasma" icono={RefreshCw} onClick={cargar}>Actualizar vacantes</Boton>}
       </div>
 
       <Modal
