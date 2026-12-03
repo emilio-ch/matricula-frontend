@@ -1,0 +1,76 @@
+@import "tailwindcss";
+@import "@fontsource-variable/newsreader";
+@import "@fontsource-variable/figtree";
+
+/*
+  Paleta tomada del prototipo (verde bosque del colegio) y ajustada para lectura de adultos:
+  textos más oscuros, contrastes AA, tamaño base de 17px y objetivos táctiles de 44px.
+*/
+@theme {
+  --font-display: "Newsreader Variable", Georgia, serif;
+  --font-sans: "Figtree Variable", system-ui, sans-serif;
+
+  --color-bosque-950: #16302a;
+  --color-bosque-900: #1f4034;   /* tarjeta principal del prototipo */
+  --color-bosque-800: #285243;
+  --color-bosque-700: #2f5c4a;   /* botón primario */
+  --color-bosque-600: #3d7260;
+  --color-bosque-200: #c9dccf;
+  --color-bosque-100: #e9f1ec;   /* ítem activo del menú */
+  --color-bosque-50: #f3f8f4;
+
+  --color-salvia: #eff2e7;       /* tarjeta "Ten en cuenta" */
+  --color-salvia-borde: #dfe5cf;
+  --color-crema: #f0f0dc;        /* botón claro sobre verde */
+
+  --color-fondo: #f6f8f6;
+  --color-superficie: #ffffff;
+  --color-linea: #dfe5e1;
+  --color-tinta: #1b2a23;
+  --color-tenue: #4f5f57;
+  --color-sutil: #6b7a72;
+
+  --color-ladrillo: #a3312b;     /* rojo del escudo, solo para errores */
+  --color-ladrillo-50: #fbeeec;
+  --color-ambar: #8a5a0b;
+  --color-ambar-50: #fdf5e4;
+  --color-cielo: #1f5a7a;
+  --color-cielo-50: #eaf3f8;
+}
+
+html {
+  font-size: 106.25%; /* 17px: texto cómodo para apoderados */
+  -webkit-text-size-adjust: 100%;
+}
+
+body {
+  background: var(--color-fondo);
+  color: var(--color-tinta);
+  font-family: var(--font-sans);
+  line-height: 1.55;
+  -webkit-font-smoothing: antialiased;
+}
+
+h1, h2, h3 { text-wrap: balance; }
+p { text-wrap: pretty; }
+
+:focus-visible {
+  outline: 3px solid var(--color-bosque-600);
+  outline-offset: 2px;
+  border-radius: 6px;
+}
+
+.tabular { font-variant-numeric: tabular-nums; }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+@keyframes aparecer {
+  from { opacity: 0; transform: translateY(6px); }
+  to { opacity: 1; transform: none; }
+}
+.aparecer { animation: aparecer 0.35s ease-out backwards; }
