@@ -20,7 +20,7 @@ export default function PanelAforo() {
   const { datos: d, error, cargando, recargar } = useCarga(() => adminApi.dashboard(), [])
 
   useEffect(() => {
-    const t = setInterval(() => recargar(true), 60_000)
+    const t = setInterval(() => recargar(true), 15_000)
     return () => clearInterval(t)
   }, [recargar])
 

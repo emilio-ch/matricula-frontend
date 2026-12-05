@@ -43,7 +43,7 @@ export function primerNombre(nombre = '') {
 export const ESTADO_MATRICULA = {
   RESERVA_PENDIENTE: { texto: 'Reserva pendiente de pago', tono: 'ambar' },
   MATRICULADO: { texto: 'Matriculado', tono: 'bosque' },
-  EXPIRADA: { texto: 'Reserva vencida', tono: 'ladrillo' },
+  EXPIRADA: { texto: 'Reserva caducada', tono: 'ladrillo' },
 }
 
 export const ESTADO_SOLICITUD = {

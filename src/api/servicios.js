@@ -79,6 +79,7 @@ export const solicitudesApi = {
 export const adminApi = {
   dashboard: () => api.get('/dashboard/aforo'),
   reporte: (params) => api.page('/reportes/matriculas', params),
+  indicadoresReporte: (params) => api.get('/reportes/matriculas/indicadores', params),
   exportar: (params) => descargar('/reportes/matriculas/exportacion', { params, nombre: 'reporte-matriculas.xlsx' }),
   auditoria: (params) => api.page('/auditoria', params),
 }

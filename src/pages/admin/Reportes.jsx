@@ -10,6 +10,15 @@ import { ESTADO_MATRICULA, PERIODO, fecha, nivel } from '../../lib/formato'
 
 const INICIAL = { periodo: PERIODO, gradoId: '', seccionId: '', estado: '', desde: '', hasta: '' }
 
+function Indicador({ etiqueta, valor }) {
+  return (
+    <div className="bg-white px-5 py-4">
+      <p className="text-tenue">{etiqueta}</p>
+      <p className="mt-1 font-display text-4xl leading-none tabular">{valor ?? '—'}</p>
+    </div>
+  )
+}
+
 /** CU-21: reportes de matrícula filtrados y exportables a Excel. */
 export default function Reportes() {
   const { puede } = useSesion()
@@ -20,6 +29,7 @@ export default function Reportes() {
   const [estado, setEstado] = useState({ cargando: true })
   const [secciones, setSecciones] = useState([])
   const [exportando, setExportando] = useState(false)
+  const [indicadores, setIndicadores] = useState(null)
   const [errFechas, setErrFechas] = useState(null)
 
   useEffect(() => {
@@ -38,6 +48,12 @@ export default function Reportes() {
       .then((r) => setEstado({ r }))
       .catch((error) => setEstado({ error }))
   }, [aplicados, pagina])
+
+  // RF22: los indicadores usan los mismos filtros que la tabla y la exportación
+  useEffect(() => {
+    setIndicadores(null)
+    adminApi.indicadoresReporte(aplicados).then(setIndicadores).catch(() => setIndicadores(null))
+  }, [aplicados])
 
   function aplicar(e) {
     e.preventDefault()
@@ -103,6 +119,13 @@ export default function Reportes() {
           </div>
         </form>
       </Tarjeta>
+
+      <div className="mb-6 grid grid-cols-2 gap-px overflow-hidden rounded-xl border border-linea bg-linea lg:grid-cols-4">
+        <Indicador etiqueta="Total con estos filtros" valor={indicadores?.total} />
+        <Indicador etiqueta="Matriculados" valor={indicadores?.matriculados} />
+        <Indicador etiqueta="Reservas pendientes" valor={indicadores?.reservasPendientes} />
+        <Indicador etiqueta="Reservas caducadas" valor={indicadores?.expiradas} />
+      </div>
 
       <Tarjeta cuerpo="p-0">
         {estado.cargando && <Cargando className="px-6" />}

@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import {
-  AlertCircle, ArrowLeft, Building2, CheckCircle2, Copy, CreditCard, Download, Landmark, Loader2, PartyPopper, RefreshCw, UserRound, XCircle,
+  AlertCircle, ArrowLeft, Building2, CheckCircle2, Copy, CreditCard, Download, Landmark, Loader2, Mail, MessageSquareText, PartyPopper, RefreshCw, UserRound, XCircle,
 } from 'lucide-react'
 import { useEstudiantes } from '../../lib/EstudiantesContext'
 import { estudiantesApi, matriculasApi, pagosApi, seccionesApi, solicitudesApi } from '../../api/servicios'
@@ -9,7 +9,7 @@ import {
   Aviso, Boton, Campo, Cargando, Encabezado, Entrada, ErrorApi, Modal, Tarjeta, Vacio, cx,
 } from '../../components/ui'
 import { LineaPasos, Medidor, SelectorEstudiante } from '../../components/estudiante'
-import { useAvisos } from '../../components/Avisos'
+import { useAvisos, useNotificacionPush } from '../../components/Avisos'
 import { PERIODO, fecha, fechaHora, matriculado, nivel, primerNombre, soles } from '../../lib/formato'
 import { PASOS } from '../../lib/progreso'
 
@@ -202,7 +202,15 @@ function PasoDatos({ estudiante, alGuardar, alVolver }) {
 /* Paso 3 · Selección de sección (CU-6, CU-8, CU-9, CU-10; RN-02, RN-03) */
 /* ------------------------------------------------------------------ */
 
+// Oculta parte del correo y del teléfono en las notificaciones: l****@example.com, 987 *** 001
+const aCorreo = (c) => (c && c.includes('@') ? `a ${c[0]}****${c.slice(c.indexOf('@'))}` : 'al correo registrado')
+const alCelular = (t) => {
+  const d = String(t || '').replace(/\D/g, '')
+  return d.length >= 6 ? `al ${d.slice(0, 3)} *** ${d.slice(-3)}` : 'al celular registrado'
+}
+
 function PasoSeccion({ estudiante, alReservar, alVolver }) {
+  const notificar = useNotificacionPush()
   const [estado, setEstado] = useState({ cargando: true })
   const [elegida, setElegida] = useState(null)
   const [confirmar, setConfirmar] = useState(false)
@@ -259,6 +267,17 @@ function PasoSeccion({ estudiante, alReservar, alVolver }) {
       const m = await matriculasApi.reservar(estudiante.id, elegida.id, PERIODO)
       setConfirmar(false)
       alReservar(m)
+      // RF6/RF10: el envío real por correo y SMS no está disponible; se muestra como notificación push
+      const ap = estudiante.apoderado || {}
+      const detalle = `código ${m.codigoPago} por ${soles(m.monto)}`
+      notificar({
+        icono: Mail, titulo: 'Código de pago enviado por correo',
+        texto: `Enviamos el ${detalle} ${aCorreo(ap.correo)}.`, retraso: 600,
+      })
+      notificar({
+        icono: MessageSquareText, titulo: 'Código de pago enviado por SMS',
+        texto: `Enviamos el ${detalle} ${alCelular(ap.telefono)}.`, retraso: 1500,
+      })
     } catch (e) {
       setErrorReserva(e)
       if (['AFORO_AGOTADO', 'SECCION_CERRADA'].includes(e.codigo)) cargar(true)
@@ -424,6 +443,23 @@ function Comprobante({ m }) {
 function PasoPago({ estudiante, matricula, alCambiarEstado, alElegirOtra }) {
   const avisar = useAvisos()
   const [m, setM] = useState(matricula)
+  const notificar = useNotificacionPush()
+  // RF10: al confirmarse la matrícula se "envía" la constancia por correo y el enlace por SMS (simulado con push)
+  const estadoPrevio = useRef(matricula?.estado)
+  useEffect(() => {
+    if (estadoPrevio.current === 'RESERVA_PENDIENTE' && m.estado === 'MATRICULADO') {
+      const ap = estudiante.apoderado || {}
+      notificar({
+        icono: Mail, titulo: 'Constancia enviada por correo', retraso: 400,
+        texto: `Enviamos la constancia de matrícula (PDF) de ${estudiante.nombres} ${aCorreo(ap.correo)}.`,
+      })
+      notificar({
+        icono: MessageSquareText, titulo: 'Enlace de descarga enviado por SMS', retraso: 1300,
+        texto: `Enviamos un enlace seguro para descargar la constancia ${alCelular(ap.telefono)}.`,
+      })
+    }
+    estadoPrevio.current = m.estado
+  }, [m.estado, estudiante, notificar])
   const [bajando, setBajando] = useState(false)
   const [revisando, setRevisando] = useState(false)
   const [pagoEnLinea, setPagoEnLinea] = useState(false)

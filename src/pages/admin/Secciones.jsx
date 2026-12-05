@@ -200,7 +200,8 @@ export default function Secciones() {
         titulo={cambiandoEstado?.estado === 'ABIERTA' ? 'Cerrar sección' : 'Reabrir sección'}
         pie={<>
           <Boton variante="secundario" onClick={() => setCambiandoEstado(null)} disabled={enviando}>Cancelar</Boton>
-          <Boton variante={cambiandoEstado?.estado === 'ABIERTA' ? 'peligro' : 'primario'} onClick={alternarEstado} cargando={enviando}>
+          <Boton variante={cambiandoEstado?.estado === 'ABIERTA' ? 'peligro' : 'primario'} onClick={alternarEstado} cargando={enviando}
+            disabled={cambiandoEstado?.estado !== 'ABIERTA' && cambiandoEstado?.vacantes <= 0}>
             {cambiandoEstado?.estado === 'ABIERTA' ? 'Cerrar sección' : 'Reabrir sección'}
           </Boton>
         </>}>
@@ -221,7 +222,7 @@ export default function Secciones() {
                 {cambiandoEstado.vacantes <= 0 && (
                   <Aviso tipo="alerta">
                     Ahora no tiene vacantes ({cambiandoEstado.ocupadas} matriculados de {cambiandoEstado.aforoMaximo}).
-                    Para recibir nuevas matrículas, aumenta también el aforo con Editar.
+                    Solo se puede reabrir una sección con capacidad disponible: primero aumenta el aforo con Editar.
                   </Aviso>
                 )}
               </>
